@@ -71,7 +71,8 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
                 <form action={moderateReview}>
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="tab" value={status} />
-                  <button name="status" value="approved" className="btn-primary py-2 text-xs">
+                  <input type="hidden" name="status" value="approved" />
+                  <button type="submit" className="btn-primary py-2 text-xs">
                     Opublikuj
                   </button>
                 </form>
@@ -80,7 +81,8 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
                 <form action={moderateReview}>
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="tab" value={status} />
-                  <button name="status" value="rejected" className="btn-secondary py-2 text-xs">
+                  <input type="hidden" name="status" value="rejected" />
+                  <button type="submit" className="btn-secondary py-2 text-xs">
                     Odrzuć
                   </button>
                 </form>
@@ -88,7 +90,8 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
               <form action={moderateReview}>
                 <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="tab" value={status} />
-                <button name="status" value="delete" className="btn-danger py-2 text-xs">
+                <input type="hidden" name="status" value="delete" />
+                  <button type="submit" className="btn-danger py-2 text-xs">
                   Usuń
                 </button>
               </form>
