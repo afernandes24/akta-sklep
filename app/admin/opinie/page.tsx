@@ -21,7 +21,7 @@ const TABS = [
   ['rejected', 'Odrzucone'],
 ] as const;
 
-export default async function AdminReviewsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function AdminReviewsPage({ searchParams }: { searchParams: Promise<{ status?: string; msg?: string }> }) {
   await requireAdmin(); // każda strona panelu sprawdza uprawnienia sama (layout nie zawsze się wykonuje)
   const sp = await searchParams;
   const status = TABS.some(([s]) => s === sp.status) ? (sp.status as string) : 'pending';
@@ -40,6 +40,9 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
         Opinie dodają tylko kupujący. Publikuj wszystkie zgodne z regulaminem — także negatywne. Odrzucaj wyłącznie spoilery, wulgaryzmy, dane osobowe
         i treści niezwiązane ze sprawą (regulamin, §&nbsp;Opinie).
       </p>
+      {sp.msg && (
+        <p className={`mt-4 rounded-md border p-3 text-sm ${sp.msg.startsWith('Błąd') ? 'border-stamp-600 text-stamp-500' : 'border-brass-500/40 text-brass-300'}`}>{sp.msg}</p>
+      )}
       <nav className="mt-6 flex gap-2">
         {TABS.map(([s, label]) => (
           <Link
@@ -67,6 +70,7 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
               {r.status !== 'approved' && (
                 <form action={moderateReview}>
                   <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="tab" value={status} />
                   <button name="status" value="approved" className="btn-primary py-2 text-xs">
                     Opublikuj
                   </button>
@@ -75,6 +79,7 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
               {r.status !== 'rejected' && (
                 <form action={moderateReview}>
                   <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="tab" value={status} />
                   <button name="status" value="rejected" className="btn-secondary py-2 text-xs">
                     Odrzuć
                   </button>
@@ -82,6 +87,7 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
               )}
               <form action={moderateReview}>
                 <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="tab" value={status} />
                 <button name="status" value="delete" className="btn-danger py-2 text-xs">
                   Usuń
                 </button>

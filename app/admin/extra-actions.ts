@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { parsePriceToGrosze } from '@/lib/format';
 import { isUuid } from '@/lib/orders';
@@ -12,19 +13,37 @@ export async function moderateReview(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get('id') ?? '');
   const status = String(formData.get('status') ?? '');
-  if (!isUuid(id)) return;
+  const back = String(formData.get('tab') ?? 'pending');
+  const go = (msg: string) => redirect(`/admin/opinie?status=${encodeURIComponent(back)}&msg=${encodeURIComponent(msg)}`);
+  if (!isUuid(id)) go('Błąd: nieprawidłowy identyfikator opinii.');
   const db = createAdminClient();
-  if (status === 'delete') {
-    await db.from('reviews').delete().eq('id', id);
-  } else if (['approved', 'rejected', 'pending'].includes(status)) {
-    await db.from('reviews').update({ status }).eq('id', id);
-  }
+  // slug przed ewentualnym usunięciem (do odświeżenia strony sprawy)
   const { data: r } = await db.from('reviews').select('cases(slug)').eq('id', id).maybeSingle();
   const slug = (r as { cases?: { slug?: string } | null } | null)?.cases?.slug;
+
+  let error: { message: string } | null = null;
+  let count: number | null = null;
+  if (status === 'delete') {
+    ({ error, count } = await db.from('reviews').delete({ count: 'exact' }).eq('id', id));
+  } else if (['approved', 'rejected', 'pending'].includes(status)) {
+    ({ error, count } = await db.from('reviews').update({ status }, { count: 'exact' }).eq('id', id));
+  } else {
+    go('Błąd: nieznana akcja.');
+  }
+  if (error) {
+    console.error('[reviews] moderacja', status, id, error.message);
+    go(`Błąd zapisu: ${error.message}`);
+  }
+  if (!count) {
+    console.error('[reviews] moderacja — nie znaleziono opinii', status, id);
+    go('Błąd: nie znaleziono tej opinii (odśwież stronę).');
+  }
   revalidatePath('/admin/opinie');
   revalidatePath('/sprawy');
   if (slug) revalidatePath(`/sprawy/${slug}`);
   else revalidatePath('/sprawy/[slug]', 'page');
+  revalidatePath('/');
+  go(status === 'approved' ? 'Opublikowano — opinia jest już na stronie sprawy.' : status === 'rejected' ? 'Odrzucono.' : status === 'delete' ? 'Usunięto.' : 'Zapisano.');
 }
 
 // ─── Kody rabatowe ──────────────────────────────────────────────────
