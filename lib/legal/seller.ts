@@ -9,6 +9,26 @@ import { siteConfig } from '../config';
 
 export const TODO = (what: string) => `[DO UZUPEŁNIENIA: ${what}]`;
 
+/**
+ * Kwartalny limit działalności nierejestrowanej = 225% minimalnego wynagrodzenia (w groszach).
+ * 2026: 4806 zł × 2,25 = 10 813,50 zł · 2027: 4950 zł × 2,25 = 11 137,50 zł.
+ * Na kolejny rok dopisz kwotę po ogłoszeniu płacy minimalnej (zwykle we wrześniu).
+ */
+export const QUARTERLY_LIMIT_BY_YEAR: Record<number, number> = {
+  2026: 1081350,
+  2027: 1113750,
+};
+
+export function quarterlyLimitForYear(year: number): number {
+  if (QUARTERLY_LIMIT_BY_YEAR[year]) return QUARTERLY_LIMIT_BY_YEAR[year];
+  const known = Object.keys(QUARTERLY_LIMIT_BY_YEAR).map(Number).filter((y) => y <= year);
+  return QUARTERLY_LIMIT_BY_YEAR[known.length ? Math.max(...known) : 2026];
+}
+
+function currentWarsawYear(): number {
+  return Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric' }).format(new Date()));
+}
+
 export type BusinessType = 'jdg' | 'nierejestrowana' | 'spolka';
 
 export const seller = {
@@ -37,10 +57,12 @@ export const seller = {
   accountingOffice: '',
 
   /**
-   * Limit przychodu działalności nierejestrowanej: 225% minimalnego wynagrodzenia na kwartał.
-   * 2026: 4806 zł × 2,25 = 10 813,50 zł. Aktualizuj co roku (styczeń) razem z płacą minimalną.
+   * Limit przychodu działalności nierejestrowanej w bieżącym roku (225% płacy minimalnej na kwartał).
+   * Kwoty na kolejne lata dopisuj w QUARTERLY_LIMIT_BY_YEAR.
    */
-  quarterlyRevenueLimitGrosze: 1081350,
+  get quarterlyRevenueLimitGrosze(): number {
+    return quarterlyLimitForYear(currentWarsawYear());
+  },
 
   /** Data wejścia w życie regulaminu i polityki prywatności. */
   effectiveDate: '23 września 2026 r.',

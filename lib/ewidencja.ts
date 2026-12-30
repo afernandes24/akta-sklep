@@ -1,4 +1,4 @@
-import { seller } from '@/lib/legal/seller';
+import { quarterlyLimitForYear } from '@/lib/legal/seller';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
@@ -100,7 +100,7 @@ export async function buildEwidencja(year: number): Promise<{ rows: EwidencjaRow
     r.quarterToDateGrosze = qtd;
     qNet[r.quarter - 1] += r.netGrosze;
   }
-  const limit = seller.quarterlyRevenueLimitGrosze;
+  const limit = quarterlyLimitForYear(year);
   const quarters = qNet.map((net, i) => ({ quarter: i + 1, netGrosze: net, limitGrosze: limit, share: limit ? net / limit : 0 }));
   return { rows, quarters, years: [...years].sort((a, b) => b - a) };
 }
