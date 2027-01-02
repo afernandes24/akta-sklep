@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isServiceRoleConfigured, siteConfig } from '@/lib/config';
 import { FREE_CASE, FREE_CASE_FOLDER, getSubscriberByToken, listFreeFiles } from '@/lib/newsletter';
+import { allow } from '@/lib/rate-limit';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { watermarkPdf } from '@/lib/watermark';
 
@@ -10,7 +11,16 @@ export const dynamic = 'force-dynamic';
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string; file: string }> }) {
   const { token, file } = await params;
   if (!isServiceRoleConfigured()) return new NextResponse('Nie znaleziono pliku', { status: 404 });
-  const name = decodeURIComponent(file);
+  // Każde pobranie to znak wodny w pamięci — limit chroni serwer przed zalewem zapytań.
+  if (!allow(`darmowa:${token}`, 30, 10 * 60 * 1000)) {
+    return new NextResponse('Zbyt wiele pobrań w krótkim czasie. Spróbuj ponownie za kilka minut.', { status: 429, headers: { 'Retry-After': '600' } });
+  }
+  let name: string;
+  try {
+    name = decodeURIComponent(file);
+  } catch {
+    return new NextResponse('Nie znaleziono pliku', { status: 404 });
+  }
   const entry = (await listFreeFiles()).find((f) => f.name === name);
   if (!entry) return new NextResponse('Nie znaleziono pliku', { status: 404 });
 

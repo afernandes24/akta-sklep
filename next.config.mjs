@@ -38,6 +38,9 @@ const nextConfig = {
           // Przeglądarka zawsze łączy się przez HTTPS (rok). Bez includeSubDomains — nie blokuje innych subdomen.
           { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          // Bez ograniczania skryptów (piksel Meta, GA) — blokuje osadzanie strony w obcych ramkach, wtyczki <object> i podmianę <base>.
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests" },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
         ],
       },
     ];

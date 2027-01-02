@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash } from 'crypto';
+import { createHash, timingSafeEqual } from 'crypto';
 import type { PaymentProvider } from './types';
 import { siteConfig } from '../config';
 
@@ -95,7 +95,9 @@ export function verifyP24NotificationSign(n: P24Notification): boolean {
     statement: n.statement,
     crc,
   });
-  return expected === n.sign;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(n.sign ?? ''));
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** Wymagane przez P24 potwierdzenie transakcji — bez niego środki nie zostaną zaksięgowane. */
